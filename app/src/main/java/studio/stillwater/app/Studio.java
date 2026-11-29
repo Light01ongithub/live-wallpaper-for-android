@@ -73,7 +73,7 @@ public final class Studio extends Activity {
     private void page(boolean scroll) {
         preview=null;
         frame=new FrameLayout(this); frame.setBackgroundColor(paper); setContentView(frame);
-        column=new LinearLayout(this); column.setOrientation(1); column.setPadding(dp(22),dp(18),dp(22),dp(22));
+        column=new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL); column.setPadding(dp(22),dp(18),dp(22),dp(22));
         if(scroll) { ScrollView sc=new ScrollView(this); sc.setFillViewport(true); sc.addView(column); frame.addView(sc); }
         else frame.addView(column);
     }

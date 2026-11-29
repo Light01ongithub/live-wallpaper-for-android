@@ -13,7 +13,7 @@ final class Importer {
         Bitmap src = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.getContentResolver(), uri),
             (decoder, info, source) -> {
                 int w=info.getSize().getWidth(), h=info.getSize().getHeight();
-                float scale=Math.min(1f, 1920f / Math.max(w,h));
+                float scale=Math.min(Math.min(1f, 1920f / Math.max(w,h)), (float)Math.sqrt(2073600.0 / ((double)w*h)));
                 decoder.setTargetSize(Math.max(1,Math.round(w*scale)), Math.max(1,Math.round(h*scale)));
                 decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB));
