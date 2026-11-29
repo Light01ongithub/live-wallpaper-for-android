@@ -4,6 +4,8 @@ Turn a photo or illustration into a quiet, continuously moving Android wallpaper
 
 [Download an Android prerelease](https://github.com/Light01ongithub/live-wallpaper-for-android/releases)
 
+<img src="docs/images/collection.png" alt="Stillwater collection on Android" width="235"> <img src="docs/images/editor.png" alt="Stillwater scene editor with the Alpine lake illustration" width="235">
+
 ## Make a wallpaper
 
 1. Open **Import an image** and choose a picture from the Android document picker. Tap **Alpine lake** to try the included original illustration.
