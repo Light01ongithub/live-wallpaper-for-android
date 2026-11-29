@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Stillwater</string>
+    <string name="description">Locally crafted living photographs</string>
+    <style name="Studio" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item><item name="android:colorAccent">#337B6C</item><item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
