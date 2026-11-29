@@ -1,7 +1,7 @@
 name: Android
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/v*']
     tags: ['v*']
   pull_request:
 permissions:
@@ -12,6 +12,12 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check out immutable release source for a publication retry
+        if: startsWith(github.ref, 'refs/heads/release/v')
+        run: |
+          tag="${GITHUB_REF_NAME#release/}"
+          git fetch --depth=1 origin "refs/tags/$tag"
+          git checkout --detach FETCH_HEAD
       - name: Select JDK 17 and Android SDK
         run: |
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
@@ -20,15 +26,23 @@ jobs:
           test -x "$tools"
           dirname "$tools" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          "$tools" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "system-images;android-30;google_apis;x86_64" "emulator"
+          "$tools" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "system-images;android-28;default;x86_64" "emulator"
       - name: Build and check
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest
       - name: Run Android integration tests
         run: |
           sudo chmod a+rw /dev/kvm
-          echo no | avdmanager create avd -n test -k "system-images;android-30;google_apis;x86_64"
-          "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 150 adb wait-for-device
+          echo no | avdmanager create avd -n test -k "system-images;android-28;default;x86_64"
+          printf '\nhw.ramSize=1536\ndisk.dataPartition.size=1024M\nhw.lcd.width=480\nhw.lcd.height=854\n' >> "$HOME/.android/avd/test.avd/config.ini"
+          "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-snapshot -gpu swiftshader -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          pid=$!
+          trap 'tail -80 "$RUNNER_TEMP/emulator.log"; echo "::error::$(tail -8 "$RUNNER_TEMP/emulator.log" | tr "\n" " " | cut -c1-1800)"' ERR
+          for attempt in {1..150}; do
+            kill -0 "$pid"
+            if adb get-state >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          adb get-state
           timeout 360 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
           ./gradlew --no-daemon connectedDebugAndroidTest
       - name: Verify development APK
@@ -42,7 +56,7 @@ jobs:
             app/build/reports/
             app/build/outputs/androidTest-results/
   prerelease:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/release/v')
     needs: verify
     permissions:
       contents: write
@@ -58,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="$GITHUB_REF_NAME"
+          tag="${GITHUB_REF_NAME#release/}"
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$ ]]
           apk="Stillwater-${tag#v}.apk"
           git fetch --depth=1 origin "refs/tags/apk-$tag"
