@@ -26,13 +26,12 @@ jobs:
           test -x "$tools"
           dirname "$tools" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          "$tools" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "system-images;android-28;default;x86_64" "emulator"
-      - name: Build and check
-        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest
+          set -o pipefail
+          "$tools" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "system-images;android-30;google_apis;x86_64" "emulator" 2>&1 | tee "$RUNNER_TEMP/sdk.log" || { echo "::error::$(tail -c 2000 "$RUNNER_TEMP/sdk.log" | tr '\r\n' ' ')"; exit 1; }
       - name: Run Android integration tests
         run: |
           sudo chmod a+rw /dev/kvm
-          echo no | avdmanager create avd -n test -k "system-images;android-28;default;x86_64"
+          echo no | avdmanager create avd -n test -k "system-images;android-30;google_apis;x86_64"
           printf '\nhw.ramSize=1536\ndisk.dataPartition.size=1024M\nhw.lcd.width=480\nhw.lcd.height=854\n' >> "$HOME/.android/avd/test.avd/config.ini"
           "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-snapshot -gpu swiftshader -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
@@ -45,6 +44,8 @@ jobs:
           adb get-state
           timeout 360 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
           ./gradlew --no-daemon connectedDebugAndroidTest
+      - name: Build and check
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
       - name: Verify development APK
         run: "$ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
