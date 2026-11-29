@@ -19,7 +19,8 @@ jobs:
           tools=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)
           test -x "$tools"
           dirname "$tools" >> "$GITHUB_PATH"
-          "$tools" "platforms;android-35" "build-tools;35.0.0" "system-images;android-30;google_apis;x86_64" "emulator"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$tools" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "system-images;android-30;google_apis;x86_64" "emulator"
       - name: Build and check
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest
       - name: Run Android integration tests
@@ -27,7 +28,7 @@ jobs:
           sudo chmod a+rw /dev/kvm
           echo no | avdmanager create avd -n test -k "system-images;android-30;google_apis;x86_64"
           "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          adb wait-for-device
+          timeout 150 adb wait-for-device
           timeout 360 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
           ./gradlew --no-daemon connectedDebugAndroidTest
       - name: Verify development APK
