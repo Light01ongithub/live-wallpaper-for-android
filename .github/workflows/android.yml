@@ -30,12 +30,17 @@ jobs:
           "$tools" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "system-images;android-30;google_apis;x86_64" "emulator" 2>&1 | tee "$RUNNER_TEMP/sdk.log" || { echo "::error::$(tail -c 2000 "$RUNNER_TEMP/sdk.log" | tr '\r\n' ' ')"; exit 1; }
       - name: Run Android integration tests
         run: |
+          set -Eeuo pipefail
+          log="$RUNNER_TEMP/emulator.log"
+          touch "$log"
+          trap 'echo "::error::Emulator check failed at line $LINENO. $(tail -c 1700 "$log" | tr "\r\n" "  ")"' ERR
           sudo chmod a+rw /dev/kvm
-          echo no | avdmanager create avd -n test -k "system-images;android-30;google_apis;x86_64"
-          printf '\nhw.ramSize=1536\ndisk.dataPartition.size=1024M\nhw.lcd.width=480\nhw.lcd.height=854\n' >> "$HOME/.android/avd/test.avd/config.ini"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avds"
+          mkdir -p "$ANDROID_AVD_HOME/test.avd"
+          printf 'path=%s/test.avd\ntarget=android-30\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/test.ini"
+          printf '%s\n' 'AvdId=test' 'abi.type=x86_64' 'hw.cpu.arch=x86_64' 'hw.cpu.ncore=2' 'hw.ramSize=1536' 'disk.dataPartition.size=1024M' 'hw.lcd.width=480' 'hw.lcd.height=854' 'hw.lcd.density=160' 'image.sysdir.1=system-images/android-30/google_apis/x86_64/' 'hw.gpu.enabled=yes' > "$ANDROID_AVD_HOME/test.avd/config.ini"
           "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-snapshot -gpu swiftshader -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
-          trap 'tail -80 "$RUNNER_TEMP/emulator.log"; echo "::error::$(tail -8 "$RUNNER_TEMP/emulator.log" | tr "\n" " " | cut -c1-1800)"' ERR
           for attempt in {1..150}; do
             kill -0 "$pid"
             if adb get-state >/dev/null 2>&1; then break; fi
