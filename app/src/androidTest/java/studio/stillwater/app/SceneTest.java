@@ -10,6 +10,20 @@ import java.util.ArrayList;
 import static org.junit.Assert.*;
 
 public class SceneTest {
+    @Test public void modelProtectsTheReferenceSubjects() throws Exception {
+        android.app.Instrumentation test=InstrumentationRegistry.getInstrumentation();
+        try (java.io.InputStream src=test.getContext().getAssets().open("segmentation_input_rotation0.jpg");
+             java.io.InputStream golden=test.getContext().getAssets().open("segmentation_golden_rotation0.png")) {
+            boolean[] actual=Segmenter.foreground(test.getTargetContext(),BitmapFactory.decodeStream(src));
+            Bitmap expected=BitmapFactory.decodeStream(golden);
+            int different=0;
+            for(int i=0;i<actual.length;i++) {
+                boolean foreground=Color.red(expected.getPixel(i%257,i/257))>0;
+                if(actual[i]!=foreground) different++;
+            }
+            assertTrue("Reference foreground mismatch: "+different,different<actual.length*.015);
+        }
+    }
     @Test public void importedArtSurvivesReloadAndRenders() throws Exception {
         Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();
         ArrayList<String> stages=new ArrayList<>();

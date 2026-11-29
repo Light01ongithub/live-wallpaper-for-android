@@ -71,6 +71,9 @@ public final class Studio extends Activity {
         b.setOnClickListener(v->action.run()); b.setMinHeight(dp(48)); return b;
     }
     private void page(boolean scroll) {
+        int bars=dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(full?View.SYSTEM_UI_FLAG_FULLSCREEN|
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY:bars);
         preview=null;
         frame=new FrameLayout(this); frame.setBackgroundColor(paper); setContentView(frame);
         column=new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL); column.setPadding(dp(22),dp(18),dp(22),dp(22));
