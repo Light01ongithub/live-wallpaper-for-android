@@ -16,7 +16,10 @@ jobs:
         run: |
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "system-images;android-30;google_apis;x86_64" "emulator"
+          tools=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)
+          test -x "$tools"
+          dirname "$tools" >> "$GITHUB_PATH"
+          "$tools" "platforms;android-35" "build-tools;35.0.0" "system-images;android-30;google_apis;x86_64" "emulator"
       - name: Build and check
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest
       - name: Run Android integration tests
@@ -60,7 +63,7 @@ jobs:
           git fetch --depth=1 origin "refs/tags/apk-$tag"
           git show "FETCH_HEAD:$apk" > "$apk"
           verifier="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          if [[ ! -x "$verifier" ]]; then sdkmanager "build-tools;35.0.0"; fi
+          if [[ ! -x "$verifier" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"; fi
           "$verifier" verify --verbose --print-certs "$apk" > cert.txt
           grep -Fx "Signer #1 certificate SHA-256 digest: $(cat signing-cert.sha256)" cert.txt
           python3 scripts/verify-apk.py build-files/outputs/apk/release/app-release-unsigned.apk "$apk"
